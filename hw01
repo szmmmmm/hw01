@@ -1,0 +1,129 @@
+hw01/
+├── src/
+│   └── n_queens.py
+├── tests/
+│   └── test_n_queens.py
+└── README.md (可选，用于说明)
+# src/n_queens.py
+
+class NQueensSolver:
+    def __init__(self, n):
+        self.n = n
+        self.solutions = []
+
+    def is_safe(self, board, row, col):
+        """
+        检查当前位置是否安全。
+        Bug 位置：这里故意写错了一个逻辑。
+        正确的逻辑应该检查左上、右上和正上方。
+        但我们故意漏掉了对角线检查，或者写成了错误的判断。
+        """
+        
+        # 1. 检查这一列是否有皇后 (正确)
+        for i in range(row):
+            if board[i] == col:
+                return False
+
+        # 2. 检查左上对角线 (故意引入 Bug：这里逻辑写反了或漏掉了)
+        # 正确逻辑应该是 i + board[i] == row + col 或者 row-i == col-board[i]
+        # Bug: 我们故意改成只检查是否相等，而不是斜率关系
+        for i in range(row):
+            # 故意写错的逻辑：这行代码实际上检查的是行号是否相等，而不是对角线
+            # 实际上应该是 abs(row - i) == abs(col - board[i])
+            if abs(row - i) == (col - board[i]): # Bug: 这里缺少了 abs，且逻辑不完整
+                return False
+
+        # 3. 检查右上对角线 (为了简化，通常合并检查，这里为了展示 Bug，我们只写了一半逻辑)
+        # 注意：上面的 Bug 会导致程序在 N=4 时可能输出错误的结果。
+
+        return True
+
+    def solve_util(self, board, row):
+        # 如果所有皇后都放置完毕
+        if row >= self.n:
+            self.solutions.append(board[:])
+            return
+
+        # 尝试在当前行的每一列放置皇后
+        for col in range(self.n):
+            if self.is_safe(board, row, col):
+                # 放置皇后
+                board[row] = col
+                # 递归放置下一行
+                self.solve_util(board, row + 1)
+                # 回溯 (撤销放置)
+                board[row] = -1
+
+    def solve(self):
+        # 初始化棋盘，-1 表示该行尚未放置皇后
+        board = [-1] * self.n
+        self.solutions = []
+        self.solve_util(board, 0)
+        return self.solutions
+
+    def print_solutions(self):
+        for solution in self.solutions:
+            for row in range(self.n):
+                line = ""
+                for col in range(self.n):
+                    if solution[row] == col:
+                        line += "Q "
+                    else:
+                        line += ". "
+                print(line)
+            print("-" * (self.n * 2))
+
+# 命令行运行入口
+if __name__ == "__main__":
+    try:
+        n = int(input("请输入皇后的数量 N (例如 4 或 8): "))
+        solver = NQueensSolver(n)
+        solutions = solver.solve()
+        print(f"找到 {len(solutions)} 个解法:")
+        solver.print_solutions()
+    except ValueError:
+        print("请输入有效的数字。")
+# tests/test_n_queens.py
+import unittest
+from src.n_queens import NQueensSolver
+
+class TestNQueens(unittest.TestCase):
+    
+    def test_n_equals_4(self):
+        """测试 N=4 的情况"""
+        solver = NQueensSolver(4)
+        solutions = solver.solve()
+        
+        # N=4 应该有 2 个解
+        self.assertEqual(len(solutions), 2, "N=4 应该有 2 个解")
+        
+        # 验证每个解的长度是否正确
+        for sol in solutions:
+            self.assertEqual(len(sol), 4)
+            
+            # 验证解的合法性 (这里我们手动验证一下，防止代码逻辑错误)
+            # 这是 AI 修复时会关注的日志点
+            for row, col in enumerate(sol):
+                # 检查列冲突
+                self.assertEqual(sol.count(col), 1, f"列冲突检测失败: 列 {col} 出现了多次")
+                
+                # 检查对角线冲突 (这是 Bug 最可能触发的地方)
+                for r2 in range(row+1, 4):
+                    c2 = sol[r2]
+                    # 如果在同一对角线，行差的绝对值等于列差的绝对值
+                    self.assertNotEqual(abs(row - r2), abs(col - c2), f"对角线冲突: ({row},{col}) 和 ({r2},{c2}) 在同一对角线")
+
+    def test_n_equals_8(self):
+        """测试 N=8 的情况"""
+        solver = NQueensSolver(8)
+        solutions = solver.solve()
+        
+        # N=8 有 92 个解
+        self.assertEqual(len(solutions), 92, "N=8 应该有 92 个解")
+        
+        # 简单验证第一个解
+        if solutions:
+            self.assertEqual(len(solutions[0]), 8)
+
+if __name__ == '__main__':
+    unittest.main()
